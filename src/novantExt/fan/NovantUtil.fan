@@ -72,6 +72,15 @@ internal class NovantUtil
     map.each |v,k| { f(k, v) }
   }
 
+  ** Split list into batches of at most 'size' items, in order.
+  internal static Str[][] toBatches(Str[] list, Int size)
+  {
+    acc := Str[][,]
+    for (i := 0; i < list.size; i += size)
+      acc.add(list[i..<(i + size).min(list.size)])
+    return acc
+  }
+
   ** Given a point id return the parent source id.
   internal static Str toSourceId(Str pointId)
   {

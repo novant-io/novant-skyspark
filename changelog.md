@@ -5,6 +5,8 @@
 * Add func: `novantFindings()`
 * Add func: `novantPushFindings()`
 * Fix API errors to report HTTP status when response is not JSON
+* Batch cur sync up to 10 sources per request
+* Fix a missing source to fault only its points, not close the connector
 
 ## Version 0.42 (6-Jan-2026)
 * Fix `NovantUtil.toConnPoint` checked behavior

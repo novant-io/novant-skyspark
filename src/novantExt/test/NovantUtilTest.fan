@@ -87,5 +87,22 @@ class NovantUtilTest : Test
     verifyEq(s.start, now - 5day + 1min)
     verifyEq(s.end,   now)
   }
-}
 
+//////////////////////////////////////////////////////////////////////////
+// Batches
+//////////////////////////////////////////////////////////////////////////
+
+  Void testBatches()
+  {
+    verifyEq(NovantUtil.toBatches(Str[,], 10), Str[][,])
+    verifyEq(NovantUtil.toBatches(["a"], 10), [["a"]])
+    verifyEq(NovantUtil.toBatches(["a","b","c"], 2), [["a","b"], ["c"]])
+    verifyEq(NovantUtil.toBatches(["a","b","c","d"], 2), [["a","b"], ["c","d"]])
+
+    ids := (1..25).toList.map |i->Str| { "s.$i" }
+    b := NovantUtil.toBatches(ids, 10)
+    verifyEq(b.size, 3)
+    verifyEq(b[0].size, 10)
+    verifyEq(b[2], ["s.21","s.22","s.23","s.24","s.25"])
+  }
+}

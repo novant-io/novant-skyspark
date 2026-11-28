@@ -30,4 +30,16 @@ class NovantClientTest : Test
     verifyEq(NovantClient.toErrMsg(429, ""), "Rate limit exceeded (HTTP 429)")
     verifyEq(NovantClient.toErrMsg(429, "<html>Too Many Requests</html>"), "Rate limit exceeded (HTTP 429)")
   }
+
+  Void testApiErr()
+  {
+    verifyEq(NovantApiErr(400, "x").isReqErr, true)
+    verifyEq(NovantApiErr(404, "x").isReqErr, true)
+    verifyEq(NovantApiErr(401, "x").isReqErr, false)
+    verifyEq(NovantApiErr(403, "x").isReqErr, false)
+    verifyEq(NovantApiErr(429, "x").isReqErr, false)
+    verifyEq(NovantApiErr(502, "x").isReqErr, false)
+    verify(NovantApiErr(404, "x") is IOErr)
+    verifyEq(NovantApiErr(404, "Not found (HTTP 404)").msg, "Not found (HTTP 404)")
+  }
 }

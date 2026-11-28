@@ -65,10 +65,13 @@ class NovantClient
     return res["points"]
   }
 
-  ** Request current values for given source. Throws 'IOErr' if request fails.
-  Str:Map vals(Str sourceId, Str[]? pointIds := null)
+  **
+  ** Request current values for given sources, at most 'maxValsSources'
+  ** per request. Throws 'IOErr' if request fails.
+  **
+  Str:Map vals(Str[] sourceIds, Str[]? pointIds := null)
   {
-    args := ["source_id":sourceId]
+    args := ["source_ids":sourceIds.join(",")]
     if (pointIds != null) args["point_ids"] = pointIds.join(",")
 
     res := invoke("values", args)
@@ -158,7 +161,7 @@ class NovantClient
 
       // check status before parsing; error bodies may not be json
       body := c.resStr
-      if (c.resCode != 200) throw IOErr(toErrMsg(c.resCode, body))
+      if (c.resCode != 200) throw NovantApiErr(c.resCode, toErrMsg(c.resCode, body))
 
       Str:Obj? json := [:]
       try json = JsonInStream(body.in).readJson
@@ -185,9 +188,36 @@ class NovantClient
       : "Request failed (HTTP ${code})"
   }
 
+  ** Max sources per '/v1/values' request.
+  static const Int maxValsSources := 10
+
   private static const Str:Obj? empty := [:]
 
   private const Str apiKey
   private const Str skyVer
   private const Str extVer
+}
+
+*************************************************************************
+** NovantApiErr
+*************************************************************************
+
+** IOErr for a non-200 response from the Novant API.
+const class NovantApiErr : IOErr
+{
+  ** Constructor.
+  new make(Int code, Str msg, Err? cause := null) : super(msg, cause)
+  {
+    this.code = code
+  }
+
+  ** HTTP status code of the response.
+  const Int code
+
+  **
+  ** Is this error specific to the request, eg an unknown source,
+  ** rather than one that affects every request (bad key, rate
+  ** limit, server down)?
+  **
+  Bool isReqErr() { code == 400 || code == 404 }
 }

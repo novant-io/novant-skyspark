@@ -65,8 +65,13 @@ unit: "kW"
 
 - Polling mode is `buckets`. `onSyncCur` is throttled to at most once
   per minute per connector.
-- Points are grouped by source (`NovantUtil.eachSource`), and each
-  source is one `/v1/values` request for its points.
+- Points are grouped by source (`NovantUtil.eachSource`), and up to 10
+  sources are one `/v1/values` request (`source_ids`) for their points.
+- A request that fails with 400 or 404 (eg a source deleted in Novant)
+  faults only its points. A failed request with several sources is
+  retried one source at a time, so only the missing source's points
+  fault. Any other error (bad key, rate limit, server down) closes the
+  connector.
 - A point whose value has a status other than `ok` is set to fault.
 - `hisCollectCov` and `hisCollectInterval` are not allowed on a Novant
   point; a point with either is set to fault (Section 5).

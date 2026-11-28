@@ -75,44 +75,78 @@ class NovantConn : Conn
       if (now - lastVals < 1min) return
       this.lastVals = now
 
-      // batch points into source_id buckets
-      NovantUtil.eachSource(points, "novantCur") |sid, srcPoints|
+      // bucket points by source_id
+      bySource := Str:Dict[][:] { it.ordered = true }
+      NovantUtil.eachSource(points, "novantCur") |sid, srcPoints| { bySource[sid] = srcPoints }
+
+      // request up to maxValsSources sources per request
+      NovantUtil.toBatches(bySource.keys, NovantClient.maxValsSources).each |sids|
       {
-        // map points to lookup by novantCur point id
-        pmap := Str:Dict[:]
-        srcPoints.each |r| { pmap[r->novantCur] = r }
-        pids := pmap.keys
-
-        // request live data
-        vals := client.vals(sid, pids)
-        vals.each |res,id|
-        {
-          ConnPoint? pt
-          try
-          {
-            // point not found
-            rec := pmap[id]
-            pt = point(rec.id)
-            if (pt == null) return
-
-            // sanity check to disallow his collection
-            if (rec.has("hisCollectCov") || rec.has("hisCollectInterval"))
-              throw ArgErr("hisCollect not allowed")
-
-            // check remote status
-            val := res["val"]
-            status := res["status"]
-            if (status != "ok") throw ArgErr("Remote fault")
-
-            // convert and update
-            pval := NovantUtil.toConnPointVal(rec, val)
-            pt.updateCurOk(pval)
-          }
-          catch (Err err) { pt?.updateCurErr(err) }
-        }
+        syncCurBatch(sids, bySource)
       }
     }
     catch (Err err) { close(err) }
+  }
+
+  **
+  ** Sync cur for a batch of sources. An error specific to the request
+  ** (eg a source deleted in Novant) faults only its points; if the batch
+  ** has more than one source, each is retried alone so only the missing
+  ** source is faulted. Any other error is thrown to close the conn.
+  **
+  private Void syncCurBatch(Str[] sids, Str:Dict[] bySource)
+  {
+    recs := Dict[,]
+    sids.each |sid| { recs.addAll(bySource[sid]) }
+    try
+    {
+      syncCurReq(sids, recs)
+    }
+    catch (NovantApiErr err)
+    {
+      if (!err.isReqErr) throw err
+      if (sids.size > 1)
+        sids.each |sid| { syncCurBatch([sid], bySource) }
+      else
+        recs.each |r| { point(r.id)?.updateCurErr(err) }
+    }
+  }
+
+  ** Issue one /v1/values request for given sources and update points.
+  private Void syncCurReq(Str[] sids, Dict[] recs)
+  {
+    // map points to lookup by novantCur point id
+    pmap := Str:Dict[:]
+    recs.each |r| { pmap[r->novantCur] = r }
+
+    // request live data
+    vals := client.vals(sids, pmap.keys)
+    vals.each |res,id|
+    {
+      ConnPoint? pt
+      try
+      {
+        // point not found
+        rec := pmap[id]
+        if (rec == null) return
+        pt = point(rec.id)
+        if (pt == null) return
+
+        // sanity check to disallow his collection
+        if (rec.has("hisCollectCov") || rec.has("hisCollectInterval"))
+          throw ArgErr("hisCollect not allowed")
+
+        // check remote status
+        val := res["val"]
+        status := res["status"]
+        if (status != "ok") throw ArgErr("Remote fault")
+
+        // convert and update
+        pval := NovantUtil.toConnPointVal(rec, val)
+        pt.updateCurOk(pval)
+      }
+      catch (Err err) { pt?.updateCurErr(err) }
+    }
   }
 
 //////////////////////////////////////////////////////////////////////////
