@@ -87,6 +87,25 @@ const class NovantLib
     }
   }
 
+  **
+  ** Build Novant findings from the rule sparks of the targets bound
+  ** to the given connector: one row per rule per month. The span is
+  ** any value supported by `toSpan`; if null, the first of last month
+  ** through today. Nothing is sent to Novant; see `novantPushFindings`.
+  **
+  ** Columns 'inspector' through 'avoidable_cost' are the Novant
+  ** import columns. Columns 'ruleRef', 'targetRefs', and 'unmapped'
+  ** (targets without a 'novantId') are for checking only.
+  **
+  @Axon { admin = true }
+  static Grid novantFindings(Obj conn, Obj? span := null)
+  {
+    cx  := Context.cur
+    rec := cx.proj.readById(Etc.toId(conn))
+    if (rec.missing("novantConn")) throw ArgErr("Not a novantConn: ${rec.id}")
+    return NovantFindings.build(cx, rec, span)
+  }
+
   ** Request project information for given connector from the backing Novant project.
   @Axon { admin = true }
   static Grid novantProj(Obj conn)

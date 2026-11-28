@@ -1,0 +1,30 @@
+//
+// Copyright (c) 2026, Novant LLC
+// Licensed under the MIT License
+//
+// History:
+//   28 Nov 2026   Andy Frank   Creation
+//
+
+// NOTE: rule tags omit 'tagOn: ^rule' since ruleExt may not be
+// enabled, and the 'rule' def is only defined when it is
+
+--------------------------------------------------------------------------
+def: ^novantId
+is: ^str
+tagOn: ^equip
+doc:
+  Novant scoped id of this record: an asset 'a.N' or source 's.N'.
+  Used to map rule sparks on this target to Novant findings.
+--------------------------------------------------------------------------
+def: ^novantSeverity
+is: ^str
+doc:
+  Severity of the Novant findings for a rule: 'low', 'medium',
+  'high', or 'critical'. Defaults to 'medium'.
+--------------------------------------------------------------------------
+def: ^novantRecommendation
+is: ^str
+doc:
+  Markdown recommendation for the Novant findings of a rule.
+--------------------------------------------------------------------------
