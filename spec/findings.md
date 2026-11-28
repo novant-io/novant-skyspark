@@ -249,5 +249,3 @@ read(novantConn).novantFindings.novantPushFindings
    large site?
 4. **Timezones.** The default span uses the host's timezone; should it
    use the Novant project's (`/v1/project`) when they differ?
-5. **No ids.** Novant must accept a finding with no ids, for rules
-   whose targets have no `novantId`.

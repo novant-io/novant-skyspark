@@ -2,6 +2,8 @@
 
 ## Version 0.43 (working)
 * Add support for Findings
+* Add func: `novantFindings()`
+* Add func: `novantPushFindings()`
 * Fix API errors to report HTTP status when response is not JSON
 
 ## Version 0.42 (6-Jan-2026)

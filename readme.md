@@ -6,6 +6,7 @@ for the [Novant](https://novant.io) Digital Foundation:
   * Read live data from Novant projects
   * Write values back to Novant projects
   * Sync trend data from Novant projects
+  * Push rule sparks to Novant as findings
 
 ## Installing
 
@@ -68,6 +69,46 @@ Novant connectors do not support `hisCollect`.  History can be synced using the
 standard SkySpark tools and with Axon using `novantSyncHis`.  For example:
 
     readAll(point and novantHis).novantSyncHis(2023-02-01)
+
+## Findings
+
+Rule sparks can be pushed to Novant as **findings**, so faults found in
+SkySpark show up on the Novant project next to the equipment they are about.
+Each spark rule becomes one finding per month, across all of its targets, with
+how long it was active and what it cost.
+
+`novantFindings` builds the findings for a connector as a grid, without
+sending anything, so you can check them in the Shell. `novantPushFindings`
+sends that grid to Novant:
+
+    // check findings for last month and this month
+    read(novantConn).novantFindings
+
+    // push them to Novant
+    read(novantConn).novantFindings.novantPushFindings
+
+To keep Novant up to date, create a Job that runs the push daily, eg at 03:00.
+Each push sends last month and this month in full, so a missed day is caught
+up on the next run. To backfill earlier months, eg when first set up or after
+adding a rule, pass a span (Novant keeps 12 months):
+
+    read(novantConn).novantFindings(2025-12-01..2026-11-30).novantPushFindings
+
+The API key needs `edit` access on the Novant project to push findings.
+
+Findings are built from these tags, all optional:
+
+  * `novantId` on an equip: the Novant asset (`"a.12"`) or source (`"s.7"`)
+    it maps to. Targets without it are still counted, but are not linked to
+    any equipment in Novant.
+  * `novantSeverity` on a rule: `low`, `medium`, `high`, or `critical`.
+    Defaults to `medium`.
+  * `novantRecommendation` on a rule: Markdown describing what to do about it.
+
+The finding's title is the rule's `dis`, its details are a summary of the
+sparks followed by the rule's `help`, and its cost is taken from spark `cost`
+for rules with `ruleCost`. Only sparks on targets bound to the connector (its
+points and their equips) are included.
 
 ## API Funcs
 
