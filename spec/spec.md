@@ -1,6 +1,6 @@
 # NovantExt Spec
 
-**Status:** Current as of 0.43. Last updated 2026-11-24.
+**Status:** Current as of 0.43. Last updated 2026-11-28.
 
 The `novantExt` is a SkySpark connector for Novant. It reads live values,
 writes values back, and syncs trend data from a Novant project into
@@ -10,7 +10,7 @@ Optional features have their own specs:
 
 | Spec                         | Feature                                     |
 | ---------------------------- | ------------------------------------------- |
-| [findings.md](findings.md)   | Push SkySpark rule sparks to Novant findings |
+| [findings.md](findings.md)   | Roll up SkySpark rule sparks into Novant findings |
 
 ## 1. Connectors
 
@@ -129,6 +129,7 @@ All are `admin` only.
 | `novantAssets(conn)`         | Assets, from `/v1/assets`                       |
 | `novantSources(conn)`        | Sources, from `/v1/sources`                     |
 | `novantPoints(conn, id)`     | Points of an asset (`a.N`) or source (`s.N`)    |
+| `novantFindings(conn, span)` | Findings from rule sparks ([findings.md](findings.md)) |
 
 - The list functions return a grid with one row per entity. API fields
   become tags; `props` are flattened into the row and `ontology` is

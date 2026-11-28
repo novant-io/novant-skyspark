@@ -47,7 +47,7 @@ internal class NovantFindings
     }
 
     // short-circuit if conn has no targets
-    if (targets.isEmpty) return toGrid(Dict#.emptyList)
+    if (targets.isEmpty) return toGrid(conn, Dict#.emptyList)
 
     // read sparks; resolve ruleSparks by name so we
     // do not take a pod dependency on ruleExt
@@ -66,7 +66,7 @@ internal class NovantFindings
     // build rows
     list := Dict[,]
     sparks.each |s| { list.add(s) }
-    return toGrid(toRows(list, rules, targets))
+    return toGrid(conn, toRows(list, rules, targets))
   }
 
   ** Default span: first of last month through today.
@@ -150,9 +150,12 @@ internal class NovantFindings
   ** Import columns; the rest are for debugging in SkySpark.
   internal static Str[] importCols() { cols[0..<cols.index("ruleRef")] }
 
-  private static Grid toGrid(Dict[] rows)
+  ** Build grid; meta 'novantConnRef' is the conn the grid is
+  ** for, so 'novantPushFindings' can take the grid alone.
+  private static Grid toGrid(Dict conn, Dict[] rows)
   {
     gb := GridBuilder()
+    gb.setMeta(Etc.makeDict(["novantConnRef":conn.id]))
     gb.addColNames(cols)
     gb.addDictRows(rows)
     return gb.toGrid
