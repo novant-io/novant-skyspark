@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.43 (working)
+## Version 0.44 (working)
+
+## Version 0.43 (28-Nov-2026)
 * Add support for Findings
 * Add func: `novantFindings()`
 * Add func: `novantPushFindings()`

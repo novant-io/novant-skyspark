@@ -18,7 +18,7 @@ class Build : BuildPod
   {
     podName = "novantExt"
     summary = "Novant Connector"
-    version = Version("0.43")
+    version = Version("0.44")
     meta    = [
       "org.name":     "Novant LLC",
       "license.name": "MIT",
