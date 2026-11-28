@@ -160,7 +160,7 @@ All are `admin` only.
 | Function                          | Purpose                                                     |
 | --------------------------------- | ----------------------------------------------------------- |
 | `novantFindings(conn, span)`      | Build the findings grid; no requests to Novant              |
-| `novantPushFindings(grid)`        | Send a findings grid to Novant (Section 6); not built yet   |
+| `novantPushFindings(grid)`        | Send a findings grid to Novant (Section 6)                  |
 
 - `span` is any value accepted by `toSpan`, or null for the default
   (Section 4).
@@ -169,8 +169,8 @@ All are `admin` only.
 
 ## 6. Push
 
-Not built yet. `novantPushFindings(grid)` sends to the connector in
-the grid's `novantConnRef` meta:
+`novantPushFindings(grid)` sends to the connector in the grid's
+`novantConnRef` meta, on the connector's actor:
 
 1. Reads the project's access from `/v1/project`. A key without
    `edit` access throws, and nothing is sent.
@@ -193,12 +193,16 @@ the grid's `novantConnRef` meta:
 - Novant upserts each row by inspector, rule, and month: a new row
   creates a finding, a changed row updates it, and an unchanged row
   writes nothing. Rows for months Novant no longer keeps are skipped.
-- One push is one import, plus the three reads above.
+- One push is one import, plus the three reads above. An empty grid
+  sends no import.
+- Cells are written with standard CSV quoting; empty cells are written
+  as `""`, which Novant reads as empty.
 
 ### 6.1 Result
 
-A one-row grid: Novant's counts (`created`, `updated`, `unchanged`,
-`skipped`), plus `droppedIds`, the ids not found in the project. Any
+A one-row grid: `rows` sent, Novant's counts (`created`, `updated`,
+`unchanged`, `skipped`), and `droppedIds`, the ids not found in the
+project. Any
 error throws. Nothing is stored on the connector; the job log keeps
 each push's result.
 
@@ -222,17 +226,17 @@ read(novantConn).novantFindings.novantPushFindings
 | File                       | Contents                                               |
 | -------------------------- | ------------------------------------------------------ |
 | `NovantFindings.fan`       | Read sparks, roll up per rule and month, build grid    |
-| `NovantLib.fan`            | `novantFindings`; `novantPushFindings` (to do)         |
-| `NovantClient.fan`         | `importFindings(csv)` (to do)                          |
-| `NovantConn.fan`           | Push message (to do)                                   |
+| `NovantFindings.fan`       | Also: push, CSV, id checks, result grid                |
+| `NovantLib.fan`            | `novantFindings`, `novantPushFindings`                 |
+| `NovantClient.fan`         | `importFindings(csv)`: a `text/csv` POST               |
+| `NovantConn.fan`           | `novant_push_findings` message                         |
 | `lib/findings.trio`        | Defs for `novantId`, `novantSeverity`, `novantRecommendation` |
-| `test/NovantFindingsTest.fan` | Default span, `dur` conversion, rollup              |
+| `test/NovantFindingsTest.fan` | Default span, `dur` conversion, rollup, CSV, result |
 
 ## 9. Not Done Yet
 
-1. `novantFindings` tested on a real site.
-2. `NovantClient.importFindings` and `novantPushFindings`.
-3. Readme: what is sent, the job to set up, and that the key needs
+1. `novantFindings` and `novantPushFindings` tested on a real site.
+2. Readme: what is sent, the job to set up, and that the key needs
    `edit` access.
 
 ## 10. Open Questions

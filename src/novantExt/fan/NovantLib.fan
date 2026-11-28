@@ -106,6 +106,23 @@ const class NovantLib
     return NovantFindings.build(cx, rec, span)
   }
 
+  **
+  ** Push a findings grid from `novantFindings` to Novant, to the
+  ** connector in the grid's 'novantConnRef' meta. Returns a one-row
+  ** grid of Novant's counts ('created', 'updated', 'unchanged',
+  ** 'skipped') and 'droppedIds', the ids not found in the project.
+  ** The API key needs 'edit' access. Example:
+  **
+  **   read(novantConn).novantFindings.novantPushFindings
+  **
+  @Axon { admin = true }
+  static Grid novantPushFindings(Grid findings)
+  {
+    conn := findings.meta["novantConnRef"] as Ref
+      ?: throw ArgErr("Grid missing 'novantConnRef' meta; use novantFindings()")
+    return NovantExt.cur.connActor(conn).send(ConnMsg("novant_push_findings", findings)).get
+  }
+
   ** Request project information for given connector from the backing Novant project.
   @Axon { admin = true }
   static Grid novantProj(Obj conn)

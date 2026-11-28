@@ -130,6 +130,7 @@ All are `admin` only.
 | `novantSources(conn)`        | Sources, from `/v1/sources`                     |
 | `novantPoints(conn, id)`     | Points of an asset (`a.N`) or source (`s.N`)    |
 | `novantFindings(conn, span)` | Findings from rule sparks ([findings.md](findings.md)) |
+| `novantPushFindings(grid)`   | Push findings to Novant ([findings.md](findings.md)) |
 
 - The list functions return a grid with one row per entity. API fields
   become tags; `props` are flattened into the row and `ontology` is

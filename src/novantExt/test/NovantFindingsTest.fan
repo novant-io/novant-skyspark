@@ -7,6 +7,7 @@
 //
 
 using haystack
+using util
 
 *************************************************************************
 ** NovantFindingsTest
@@ -99,6 +100,79 @@ class NovantFindingsTest : Test
     verifyEq(nov1->unmapped, [t4.id])
     verifyEq(nov1->details,
       "Seen on 3 days across 4 targets; most on VAV-1 (5 h).\n\nReheat is open.")
+  }
+
+  Void testCsv()
+  {
+    gb := GridBuilder()
+    gb.addColNames(NovantFindings.cols)
+    gb.addDictRow(Etc.makeDict([
+      "inspector":      "skyspark",
+      "inspector_rule": "r1",
+      "month":          "2026-11",
+      "severity":       "high",
+      "title":          "Reheat, open \"while\" cooling",
+      "details":        "Seen on 3 days.\n\nReheat is open.",
+      "recommendation": "Check valve.",
+      "asset_ids":      "a.12,a.99,a.13",
+      "source_ids":     "s.7",
+      "minutes":        n(450f),
+      "avoidable_cost": n(475f),
+      "ruleRef":        Ref("r1"),
+      "targetRefs":     [Ref("t1")],
+    ]))
+    gb.addDictRow(Etc.makeDict([
+      "inspector":      "skyspark",
+      "inspector_rule": "r2",
+      "month":          "2026-11",
+      "severity":       "medium",
+      "title":          "AHU no SAT",
+      "source_ids":     "s.99",
+      "minutes":        n(30f),
+    ]))
+
+    valid   := ["a.12":true, "a.13":true, "s.7":true]
+    dropped := Str[,]
+    csv := NovantFindings.toCsv(gb.toGrid, valid, dropped)
+    verifyEq(dropped, ["a.99", "s.99"])
+
+    lines := csv.splitLines
+    verifyEq(lines[0],
+      "inspector,inspector_rule,month,severity,title,details,recommendation," +
+      "asset_ids,source_ids,minutes,avoidable_cost")
+    verifyEq(lines[1],
+      Str<|skyspark,r1,2026-11,high,"Reheat, open ""while"" cooling","Seen on 3 days.|>)
+    verifyEq(lines[2], "")
+    verifyEq(lines[3], Str<|Reheat is open.",Check valve.,"a.12,a.13",s.7,450,475|>)
+    // CsvOutStream quotes empty cells
+    verifyEq(lines[4], Str<|skyspark,r2,2026-11,medium,AHU no SAT,"","","","",30,""|>)
+
+    // parse back to verify round trip
+    rows := CsvInStream(csv.in).readAllRows
+    verifyEq(rows.size, 3)
+    verifyEq(rows[1][4], "Reheat, open \"while\" cooling")
+    verifyEq(rows[1][5], "Seen on 3 days.\n\nReheat is open.")
+    verifyEq(rows[1][7], "a.12,a.13")
+    verifyEq(rows[2][8], "")
+  }
+
+  Void testResGrid()
+  {
+    res := NovantFindings.toResGrid(3,
+      ["created":1, "updated":1, "unchanged":0, "skipped":1], ["a.99", "a.99", "s.4"])
+    r := res.first
+    verifyEq(res.size, 1)
+    verifyEq(r->rows,       n(3f))
+    verifyEq(r->created,    n(1f))
+    verifyEq(r->updated,    n(1f))
+    verifyEq(r->unchanged,  n(0f))
+    verifyEq(r->skipped,    n(1f))
+    verifyEq(r->droppedIds, "a.99,s.4")
+
+    // empty push: no counts from Novant
+    r = NovantFindings.toResGrid(0, [:], Str[,]).first
+    verifyEq(r->created, n(0f))
+    verifyEq(r["droppedIds"], null)
   }
 
   private static Dict rec(Str id, Str:Obj tags)

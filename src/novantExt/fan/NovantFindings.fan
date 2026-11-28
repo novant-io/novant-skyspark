@@ -10,6 +10,7 @@ using axon
 using haystack
 using hisExt
 using skyarcd
+using util
 
 **
 ** NovantFindings builds Novant findings from SkySpark rule sparks:
@@ -74,6 +75,98 @@ internal class NovantFindings
   {
     start := (today.firstOfMonth - 1day).firstOfMonth
     return DateSpan(start, today)
+  }
+
+//////////////////////////////////////////////////////////////////////////
+// Push
+//////////////////////////////////////////////////////////////////////////
+
+  **
+  ** Push a findings grid from 'build' to Novant using given client,
+  ** and return a one-row grid of Novant's counts and the ids dropped
+  ** because they are not in the project. Runs on the conn actor.
+  **
+  static Grid push(NovantClient client, Grid grid)
+  {
+    // key needs edit access to import findings
+    access := client.proj["access"] as Str
+    if (access == "read") throw IOErr("API key needs edit access to push findings")
+
+    // ids in project; an unknown id rejects the whole import
+    valid := Str:Bool[:]
+    client.assets.each  |a| { valid[a["id"]] = true }
+    client.sources.each |s| { valid[s["id"]] = true }
+
+    // build csv; dropped collects ids not in project
+    dropped := Str[,]
+    csv := toCsv(grid, valid, dropped)
+
+    // short-circuit if nothing to send
+    Str:Obj? res := [:]
+    if (!grid.isEmpty) res = client.importFindings(csv)
+
+    return toResGrid(grid.size, res, dropped)
+  }
+
+  ** Result grid for a push.
+  internal static Grid toResGrid(Int rows, Str:Obj? res, Str[] dropped)
+  {
+    gb := GridBuilder()
+    gb.addColNames(["rows", "created", "updated", "unchanged", "skipped", "droppedIds"])
+    gb.addRow([
+      Number.makeInt(rows),
+      toNum(res["created"]),
+      toNum(res["updated"]),
+      toNum(res["unchanged"]),
+      toNum(res["skipped"]),
+      dropped.isEmpty ? null : dropped.unique.join(","),
+    ])
+    return gb.toGrid
+  }
+
+  private static Number toNum(Obj? v)
+  {
+    v is Num ? Number.makeInt(((Num)v).toInt) : Number.makeInt(0)
+  }
+
+  **
+  ** Write the import columns of given findings grid as CSV.
+  ** Ids not in 'valid' are removed from the id lists and added
+  ** to 'dropped'. A row whose ids are all dropped is still sent.
+  **
+  internal static Str toCsv(Grid grid, Str:Bool valid, Str[] dropped)
+  {
+    buf  := StrBuf()
+    out  := CsvOutStream(buf.out)
+    cols := importCols
+    out.writeRow(cols)
+    grid.each |row|
+    {
+      cells := cols.map |c->Str|
+      {
+        v := row[c]
+        if (v == null) return ""
+        if (c == "asset_ids" || c == "source_ids") return toValidIds(v, valid, dropped)
+        if (v is Number) return ((Number)v).toInt.toStr
+        return v.toStr
+      }
+      out.writeRow(cells)
+    }
+    out.close
+    return buf.toStr
+  }
+
+  ** Filter a comma-separated id list to the ids in 'valid'.
+  private static Str toValidIds(Obj v, Str:Bool valid, Str[] dropped)
+  {
+    ids := v.toStr.split(',').findAll |id|
+    {
+      if (id.isEmpty) return false
+      if (valid.containsKey(id)) return true
+      dropped.add(id)
+      return false
+    }
+    return ids.join(",")
   }
 
 //////////////////////////////////////////////////////////////////////////

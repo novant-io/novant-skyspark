@@ -121,6 +121,20 @@ class NovantClient
     }
   }
 
+  **
+  ** Import findings from given CSV and return the response,
+  ** including the 'created', 'updated', 'unchanged', and
+  ** 'skipped' counts. Throws 'IOErr' if request fails.
+  **
+  Str:Obj? importFindings(Str csv)
+  {
+    send("import/findings") |c|
+    {
+      c.reqHeaders["Content-Type"] = "text/csv; charset=utf-8"
+      c.postStr(csv)
+    }
+  }
+
   ** Invoke form-encoded API request or throw IOErr if error.
   private Str:Obj? invoke(Str op, Str:Str args)
   {

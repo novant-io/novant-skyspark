@@ -41,6 +41,7 @@ class NovantConn : Conn
 
       // SkySpark
       case "novant_batch_sync_his": doBatchSyncHis(msg.a, msg.b); return null
+      case "novant_push_findings":  return doPushFindings(msg.a)
 
       default: return super.receive(msg)
     }
@@ -247,6 +248,17 @@ class NovantConn : Conn
 
     // all done!
     log.info("syncHis DONE: $oks OK; $fails FAIL")
+  }
+
+  ** Push findings grid to Novant; see `NovantFindings.push`.
+  private Grid doPushFindings(Grid grid)
+  {
+    log.info("pushFindings $grid.size rows ...")
+    start := Duration.now
+    res := NovantFindings.push(client, grid)
+    dur := Duration.now - start
+    log.info("pushFindings OK [${dur.toLocale}] " + Etc.dictToMap(res.first))
+    return res
   }
 
   ** Set transient status on given points.
