@@ -1,6 +1,8 @@
 # Changelog
 
 ## Version 0.43 (working)
+* Add support for Findings
+* Fix API errors to report HTTP status when response is not JSON
 
 ## Version 0.42 (6-Jan-2026)
 * Fix `NovantUtil.toConnPoint` checked behavior

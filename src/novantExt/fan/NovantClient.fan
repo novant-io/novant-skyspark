@@ -121,24 +121,54 @@ class NovantClient
     }
   }
 
-  ** Invoke API request or throw IOErr if error.
+  ** Invoke form-encoded API request or throw IOErr if error.
   private Str:Obj? invoke(Str op, Str:Str args)
   {
+    send(op) |c| { c.postForm(args) }
+  }
+
+  **
+  ** Send API request using 'post' to write the request body,
+  ** and return the json response. Throws IOErr if the request
+  ** fails or the response is not valid json.
+  **
+  private Str:Obj? send(Str op, |WebClient c| post)
+  {
     c := WebClient(`https://api.novant.io/v1/${op}`)
-    c.reqHeaders["Authorization"] = "Basic " + "${apiKey}:".toBuf.toBase64
-    c.reqHeaders["Accept-Encoding"] = "gzip"
-    c.reqHeaders["User-Agent"] = "SkySpark/${skyVer} novantExt/${extVer}"
-    c.postForm(args)
-
-    // check for error
-    Str:Obj? json := JsonInStream(c.resStr.in).readJson
-    if (c.resCode != 200)
+    try
     {
-      msg := json["msg"] ?: "Unexpected error (${c.resCode}); $json"
-      throw IOErr(msg)
-    }
+      c.reqHeaders["Authorization"] = "Basic " + "${apiKey}:".toBuf.toBase64
+      c.reqHeaders["Accept-Encoding"] = "gzip"
+      c.reqHeaders["User-Agent"] = "SkySpark/${skyVer} novantExt/${extVer}"
+      post(c)
 
-    return json
+      // check status before parsing; error bodies may not be json
+      body := c.resStr
+      if (c.resCode != 200) throw IOErr(toErrMsg(c.resCode, body))
+
+      Str:Obj? json := [:]
+      try json = JsonInStream(body.in).readJson
+      catch (Err err) throw IOErr("Invalid response from Novant API", err)
+      return json
+    }
+    finally c.close
+  }
+
+  **
+  ** Error message for a non-200 response: the API's 'msg' if
+  ** the body is json, else the HTTP status.
+  **
+  internal static Str toErrMsg(Int code, Str body)
+  {
+    try
+    {
+      msg := (JsonInStream(body.in).readJson as Map)?.get("msg") as Str
+      if (msg != null) return "${msg} (HTTP ${code})"
+    }
+    catch (Err err) {}
+    return code == 429
+      ? "Rate limit exceeded (HTTP 429)"
+      : "Request failed (HTTP ${code})"
   }
 
   private static const Str:Obj? empty := [:]
