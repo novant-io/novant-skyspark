@@ -226,7 +226,6 @@ internal class NovantFindings
     "inspector",
     "inspector_rule",
     "month",
-    "severity",
     "title",
     "details",
     "recommendation",
@@ -295,7 +294,6 @@ internal class FindingAcc
       "inspector":      "skyspark",
       "inspector_rule": rule.id.id,
       "month":          month.toLocale("YYYY-MM"),
-      "severity":       severity,
       "title":          trunc(rule.dis, 255),
       "details":        trunc(details, 10_000),
       "recommendation": trunc((rule["novantRecommendation"] as Str)?.trimToNull, 10_000),
@@ -307,13 +305,6 @@ internal class FindingAcc
       "targetRefs":     targets.keys,
       "unmapped":       unmapped.isEmpty ? null : unmapped,
     ])
-  }
-
-  ** Rule 'novantSeverity' if valid, else 'medium'.
-  private Str severity()
-  {
-    s := (rule["novantSeverity"] as Str)?.trim?.lower
-    return severities.contains(s ?: "") ? s : "medium"
   }
 
   ** Evidence summary, then the rule's 'help'.
@@ -346,8 +337,6 @@ internal class FindingAcc
     if (s == null || s.size <= max) return s
     return s[0..<max]
   }
-
-  private static const Str[] severities := ["low", "medium", "high", "critical"]
 
   const Dict rule
   const Date month

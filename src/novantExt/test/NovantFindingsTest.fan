@@ -37,7 +37,7 @@ class NovantFindingsTest : Test
   Void testRows()
   {
     r1 := rec("r1", ["dis":"Reheat open while cooling", "help":"Reheat is open.",
-                     "novantSeverity":"High", "novantRecommendation":"Check valve."])
+                     "novantRecommendation":"Check valve."])
     r2 := rec("r2", ["dis":"AHU no SAT"])
     rules := [r1.id:r1, r2.id:r2]
 
@@ -77,7 +77,6 @@ class NovantFindingsTest : Test
     nov2 := rows[1]
     verifyEq(nov2->month, "2026-11")
     verifyEq(nov2->inspector_rule, "r2")
-    verifyEq(nov2->severity, "medium")
     verifyEq(nov2->title, "AHU no SAT")
     verifyEq(nov2["asset_ids"], null)
     verifyEq(nov2["source_ids"], null)
@@ -88,7 +87,6 @@ class NovantFindingsTest : Test
     nov1 := rows[2]
     verifyEq(nov1->inspector, "skyspark")
     verifyEq(nov1->inspector_rule, "r1")
-    verifyEq(nov1->severity, "high")
     verifyEq(nov1->title, "Reheat open while cooling")
     verifyEq(nov1->recommendation, "Check valve.")
     verifyEq(nov1->asset_ids, "a.12,a.13")
@@ -110,7 +108,6 @@ class NovantFindingsTest : Test
       "inspector":      "skyspark",
       "inspector_rule": "r1",
       "month":          "2026-11",
-      "severity":       "high",
       "title":          "Reheat, open \"while\" cooling",
       "details":        "Seen on 3 days.\n\nReheat is open.",
       "recommendation": "Check valve.",
@@ -125,7 +122,6 @@ class NovantFindingsTest : Test
       "inspector":      "skyspark",
       "inspector_rule": "r2",
       "month":          "2026-11",
-      "severity":       "medium",
       "title":          "AHU no SAT",
       "source_ids":     "s.99",
       "minutes":        n(30f),
@@ -138,22 +134,22 @@ class NovantFindingsTest : Test
 
     lines := csv.splitLines
     verifyEq(lines[0],
-      "inspector,inspector_rule,month,severity,title,details,recommendation," +
+      "inspector,inspector_rule,month,title,details,recommendation," +
       "asset_ids,source_ids,minutes,avoidable_cost")
     verifyEq(lines[1],
-      Str<|skyspark,r1,2026-11,high,"Reheat, open ""while"" cooling","Seen on 3 days.|>)
+      Str<|skyspark,r1,2026-11,"Reheat, open ""while"" cooling","Seen on 3 days.|>)
     verifyEq(lines[2], "")
     verifyEq(lines[3], Str<|Reheat is open.",Check valve.,"a.12,a.13",s.7,450,475|>)
     // CsvOutStream quotes empty cells
-    verifyEq(lines[4], Str<|skyspark,r2,2026-11,medium,AHU no SAT,"","","","",30,""|>)
+    verifyEq(lines[4], Str<|skyspark,r2,2026-11,AHU no SAT,"","","","",30,""|>)
 
     // parse back to verify round trip
     rows := CsvInStream(csv.in).readAllRows
     verifyEq(rows.size, 3)
-    verifyEq(rows[1][4], "Reheat, open \"while\" cooling")
-    verifyEq(rows[1][5], "Seen on 3 days.\n\nReheat is open.")
-    verifyEq(rows[1][7], "a.12,a.13")
-    verifyEq(rows[2][8], "")
+    verifyEq(rows[1][3], "Reheat, open \"while\" cooling")
+    verifyEq(rows[1][4], "Seen on 3 days.\n\nReheat is open.")
+    verifyEq(rows[1][6], "a.12,a.13")
+    verifyEq(rows[2][7], "")
   }
 
   Void testResGrid()

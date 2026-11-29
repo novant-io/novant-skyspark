@@ -14,13 +14,12 @@ connector sends the monthly rollup. See the Novant API docs
 ## 1. Principles
 
 1. **Every spark rule is a finding.** A rule with sparks in a month is
-   one finding for that month. Rules are not filtered; a rule's
-   severity defaults to `medium`.
+   one finding for that month. Rules are not filtered.
 2. **One finding per rule per month**, across all its targets: one
    finding for a rule on 100 VAVs, not 100 findings.
 3. **Read, never decide.** The connector reads the sparks SkySpark
-   already has. It does not run rules, and does not judge severity
-   beyond a tag on the rule.
+   already has. It does not run rules, and does not judge severity;
+   Novant findings have none.
 4. **Build and push are separate.** `novantFindings` builds the
    findings as a grid, with no requests to Novant, so they can be
    checked in the Shell. `novantPushFindings` sends a grid and returns
@@ -36,10 +35,9 @@ connector sends the monthly rollup. See the Novant API docs
 
 | Tag                    | Notes                                                       |
 | ---------------------- | ----------------------------------------------------------- |
-| `novantSeverity`       | `low`, `medium`, `high`, `critical`. Default `medium`        |
 | `novantRecommendation` | Markdown: what to do about it                               |
 
-- Both are optional. An invalid `novantSeverity` is treated as `medium`.
+- It is optional.
 - The defs omit `tagOn: ^rule`, since the `rule` def exists only when
   the rule ext is enabled.
 
@@ -82,7 +80,6 @@ One row per rule and month with at least one spark:
 | `inspector`      | `skyspark`                                                        |
 | `inspector_rule` | The rule's record id, without `@`                                 |
 | `month`          | `YYYY-MM` of the spark's `date`                                   |
-| `severity`       | The rule's `novantSeverity`, else `medium`                        |
 | `title`          | `dis(rule)`; at most 255 characters                               |
 | `details`        | A summary of the sparks, then the rule's `help` (Section 3.3)     |
 | `recommendation` | The rule's `novantRecommendation`                                 |
@@ -184,8 +181,8 @@ All are `admin` only.
    POST /v1/import/findings
    Content-Type: text/csv
 
-   inspector,inspector_rule,month,severity,title,details,recommendation,asset_ids,source_ids,minutes,avoidable_cost
-   skyspark,2c4f9a1e-8a3b1c22,2026-11,medium,Reheat open while cooling,"Seen on 6 days across 2 targets; most on VAV-3 (31 h).",Check the reheat valve actuators.,"a.12,a.13",,2280,15300
+   inspector,inspector_rule,month,title,details,recommendation,asset_ids,source_ids,minutes,avoidable_cost
+   skyspark,2c4f9a1e-8a3b1c22,2026-11,Reheat open while cooling,"Seen on 6 days across 2 targets; most on VAV-3 (31 h).",Check the reheat valve actuators.,"a.12,a.13",,2280,15300
    ```
 
 4. Returns the result (Section 6.1).
@@ -230,7 +227,7 @@ read(novantConn).novantFindings.novantPushFindings
 | `NovantLib.fan`            | `novantFindings`, `novantPushFindings`                 |
 | `NovantClient.fan`         | `importFindings(csv)`: a `text/csv` POST               |
 | `NovantConn.fan`           | `novant_push_findings` message                         |
-| `lib/findings.trio`        | Defs for `novantId`, `novantSeverity`, `novantRecommendation` |
+| `lib/findings.trio`        | Defs for `novantId`, `novantRecommendation` |
 | `test/NovantFindingsTest.fan` | Default span, `dur` conversion, rollup, CSV, result |
 
 ## 9. Not Done Yet

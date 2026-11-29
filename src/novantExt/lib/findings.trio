@@ -17,12 +17,6 @@ doc:
   Novant scoped id of this record: an asset 'a.N' or source 's.N'.
   Used to map rule sparks on this target to Novant findings.
 --------------------------------------------------------------------------
-def: ^novantSeverity
-is: ^str
-doc:
-  Severity of the Novant findings for a rule: 'low', 'medium',
-  'high', or 'critical'. Defaults to 'medium'.
---------------------------------------------------------------------------
 def: ^novantRecommendation
 is: ^str
 doc:

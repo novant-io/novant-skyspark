@@ -101,8 +101,6 @@ Findings are built from these tags, all optional:
   * `novantId` on an equip: the Novant asset (`"a.12"`) or source (`"s.7"`)
     it maps to. Targets without it are still counted, but are not linked to
     any equipment in Novant.
-  * `novantSeverity` on a rule: `low`, `medium`, `high`, or `critical`.
-    Defaults to `medium`.
   * `novantRecommendation` on a rule: Markdown describing what to do about it.
 
 The finding's title is the rule's `dis`, its details are a summary of the
