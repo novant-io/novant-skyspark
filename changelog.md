@@ -1,6 +1,8 @@
 # Changelog
 
-## Version 0.44 (working)
+## Version 0.45 (working)
+
+## Version 0.44 (28-Nov-2026)
 * Remove `novantSeverity`; Novant findings no longer have `severity`
 
 ## Version 0.43 (28-Nov-2026)
